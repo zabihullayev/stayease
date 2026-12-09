@@ -1,0 +1,32 @@
+# Render Blueprint: one Node web service and one PostgreSQL database.
+# Values marked sync: false are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: stayease
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stayease-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      # The public URL of this service, for example https://stayease.onrender.com
+      - key: CORS_ORIGIN
+        sync: false
+      # Stripe test key (sk_test_...). Leave empty to turn payments off.
+      - key: STRIPE_SECRET_KEY
+        sync: false
+
+databases:
+  - name: stayease-db
+    plan: free
+    databaseName: stayease
