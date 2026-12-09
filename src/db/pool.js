@@ -29,6 +29,8 @@ function sslConfig() {
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: sslConfig(),
+  // Each Vercel function instance opens its own pool, so keep it small there.
+  max: process.env.VERCEL ? 3 : 10,
 });
 
 pool.on('error', (err) => {

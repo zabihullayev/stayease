@@ -5,3 +5,6 @@ node_modules/
 
 # Personal study notes, never submitted
 report-prep/
+.vercel
+.env*
+!.env.example

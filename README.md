@@ -2,6 +2,8 @@
 
 Single-hotel reservation website. Open http://localhost:8080 after the server starts.
 
+Live: https://stayease-one-lovat.vercel.app
+
 ## Prerequisites
 
 - Node.js 20 or newer
@@ -74,6 +76,7 @@ The suite logs in as the seed accounts and checks the live API. It also connects
 | Method | Path | Who |
 | --- | --- | --- |
 | GET | `/health` | anyone |
+| GET | `/api/config` | anyone. `{ "live": true }` when Socket.IO live updates are running |
 | POST | `/api/auth/register` | anyone, always creates a guest |
 | POST | `/api/auth/login` | anyone |
 | POST | `/api/auth/forgot` | anyone. With `NODE_ENV=development` it returns a one-time reset link, because this copy does not send email. |
@@ -105,3 +108,14 @@ Guests can change the dates of an unpaid stay until 48 hours before check-in, an
 - Each login token carries a fingerprint of the password hash, so changing or resetting a password signs out every other device.
 - An admin can move a booking only from pending to cancelled, or from confirmed to cancelled or completed (completed only after check-in). Cancelled and completed bookings are final.
 - Cancelling a paid stay refunds Stripe inside the same database transaction. If the refund fails, the cancellation is rolled back.
+
+## Deployment (Vercel)
+
+- `src/app.js` builds the Express app and is the Vercel entry point (`vercel.json` → `services`). Vercel serves `public/` from its CDN and runs the app as a serverless function.
+- `vercel.json` adds the same security headers to the static pages that helmet adds to API responses.
+- The database is Neon Postgres from the Vercel Marketplace. It sets `DATABASE_URL`, and the connection verifies Neon's TLS certificate.
+- Project environment variables: `DATABASE_URL` (from Neon), `JWT_SECRET` (random), `CORS_ORIGIN` (the production URL) and `STRIPE_SECRET_KEY` (`sk_test_` only). Vercel sets `NODE_ENV=production`.
+- Load the schema once from a local machine, using the database URL from `vercel env pull`:
+  `DATABASE_URL="<neon url>" NODE_ENV=production ALLOW_DB_RESET=true npm run db:init`. Then change the seeded admin password, because the one above is public.
+- Not available on Vercel: Socket.IO live updates and the one-minute housekeeping timer, because both need a long-running process. Pages ask `/api/config` and skip live updates. Expired holds and finished stays are still settled on each booking request. Rate-limit counters are kept per function instance.
+- `npm start` (`src/server.js`) still runs everything, including live updates, on a normal server. `render.yaml` describes that setup on Render.
