@@ -76,7 +76,7 @@ The suite logs in as the seed accounts and checks the live API. It also connects
 | Method | Path | Who |
 | --- | --- | --- |
 | GET | `/health` | anyone |
-| GET | `/api/config` | anyone. `{ "live": true }` when Socket.IO live updates are running |
+| GET | `/api/config` | anyone. `live`: Socket.IO updates are running. `payments`: a Stripe test key is set (the key itself is never sent) |
 | POST | `/api/auth/register` | anyone, always creates a guest |
 | POST | `/api/auth/login` | anyone |
 | POST | `/api/auth/forgot` | anyone. With `NODE_ENV=development` it returns a one-time reset link, because this copy does not send email. |

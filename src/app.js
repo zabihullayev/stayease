@@ -13,6 +13,7 @@ const auditRoutes = require('./routes/audit');
 const errorHandler = require('./middleware/errorHandler');
 const { apiLimiter } = require('./middleware/rateLimits');
 const live = require('./live');
+const stripeCheckout = require('./payments/stripeCheckout');
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET is not set');
@@ -56,7 +57,7 @@ app.use(express.json({ limit: '10kb' }));
 app.use(healthRoutes);
 app.use('/api', apiLimiter);
 app.get('/api/config', (req, res) => {
-  res.status(200).json({ live: live.enabled() });
+  res.status(200).json({ live: live.enabled(), payments: stripeCheckout.configured() });
 });
 app.use('/api/auth', authRoutes);
 app.use('/api', roomRoutes);

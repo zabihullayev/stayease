@@ -5,6 +5,11 @@ function secretKey() {
   return process.env.STRIPE_SECRET_KEY || '';
 }
 
+// True when a Stripe test key is set. Only this yes/no is ever exposed.
+function configured() {
+  return secretKey().startsWith('sk_test_');
+}
+
 function client() {
   const key = secretKey();
   if (!key.startsWith('sk_test_')) {
@@ -109,4 +114,4 @@ async function refund(paymentIntentId) {
   }
 }
 
-module.exports = { createCheckout, retrieve, matches, refund };
+module.exports = { configured, createCheckout, retrieve, matches, refund };
