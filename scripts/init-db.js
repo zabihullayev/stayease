@@ -1,18 +1,15 @@
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
+const { sslConfig } = require('../src/db/ssl');
 
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function connectionConfig(connectionString) {
-  const config = { connectionString };
-  if (process.env.NODE_ENV === 'production') {
-    // Managed Postgres certificates are often outside Node's trust store.
-    config.ssl = { rejectUnauthorized: false };
-  }
-  return config;
+  // Same TLS setup as the app: certificate verified in production.
+  return { connectionString, ssl: sslConfig() };
 }
 
 function databaseName(databaseUrl) {
