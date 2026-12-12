@@ -27,7 +27,8 @@ function mapRoom(row) {
     roomNumber: row.room_number,
     floor: row.floor,
     status: row.status,
-    imageUrl: row.image_url,
+    imageUrl: row.image_version ? `/api/rooms/${row.id}/image?v=${row.image_version}` : row.image_url,
+    hasUpload: Boolean(row.image_version),
     roomTypeId: row.room_type_id,
     typeName: row.type_name,
     description: row.description,
@@ -44,7 +45,8 @@ const ROOM_SELECT = `
          rt.name AS type_name, rt.description, rt.base_price, rt.capacity,
          COALESCE(json_agg(a.name ORDER BY a.name) FILTER (WHERE a.name IS NOT NULL), '[]'::json) AS amenities,
          (SELECT COUNT(*)::int FROM reviews rv WHERE rv.room_id = r.id) AS review_count,
-         (SELECT ROUND(AVG(rv.rating)::numeric, 1) FROM reviews rv WHERE rv.room_id = r.id) AS average_rating
+         (SELECT ROUND(AVG(rv.rating)::numeric, 1) FROM reviews rv WHERE rv.room_id = r.id) AS average_rating,
+         (SELECT FLOOR(EXTRACT(EPOCH FROM ri.updated_at) * 1000)::bigint FROM room_images ri WHERE ri.room_id = r.id) AS image_version
   FROM rooms r
   JOIN room_types rt ON rt.id = r.room_type_id
   LEFT JOIN room_type_amenities rta ON rta.room_type_id = rt.id
@@ -149,6 +151,31 @@ async function deleteRoom(id, client) {
   return result.rowCount > 0;
 }
 
+async function saveImage(roomId, mimeType, data, client) {
+  const result = await dbOf(client).query(
+    `INSERT INTO room_images (room_id, mime_type, data, updated_at)
+     SELECT id, $2, $3, NOW() FROM rooms WHERE id = $1
+     ON CONFLICT (room_id) DO UPDATE
+       SET mime_type = EXCLUDED.mime_type, data = EXCLUDED.data, updated_at = NOW()
+     RETURNING room_id`,
+    [roomId, mimeType, data]
+  );
+  return result.rowCount > 0;
+}
+
+async function findImage(roomId) {
+  const result = await pool.query(
+    'SELECT mime_type, data FROM room_images WHERE room_id = $1',
+    [roomId]
+  );
+  return result.rows[0] ? { mimeType: result.rows[0].mime_type, data: result.rows[0].data } : null;
+}
+
+async function deleteImage(roomId, client) {
+  const result = await dbOf(client).query('DELETE FROM room_images WHERE room_id = $1', [roomId]);
+  return result.rowCount > 0;
+}
+
 async function createType(fields, client) {
   const result = await dbOf(client).query(
     `INSERT INTO room_types (name, description, base_price, capacity)
@@ -186,6 +213,9 @@ module.exports = {
   createRoom,
   updateRoom,
   deleteRoom,
+  saveImage,
+  findImage,
+  deleteImage,
   createType,
   updateType,
   deleteType,

@@ -3,6 +3,7 @@ DROP TABLE IF EXISTS reviews;
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS bookings;
+DROP TABLE IF EXISTS room_images;
 DROP TABLE IF EXISTS room_type_amenities;
 DROP TABLE IF EXISTS rooms;
 DROP TABLE IF EXISTS amenities;
@@ -43,6 +44,15 @@ CREATE TABLE rooms (
   floor INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'maintenance')),
   image_url TEXT
+);
+
+-- One uploaded picture per room, kept in the database because serverless
+-- hosts such as Vercel do not keep files written to disk.
+CREATE TABLE room_images (
+  room_id INTEGER PRIMARY KEY REFERENCES rooms (id) ON DELETE CASCADE,
+  mime_type TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp')),
+  data BYTEA NOT NULL CHECK (octet_length(data) <= 2097152),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE bookings (

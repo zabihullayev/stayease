@@ -154,7 +154,62 @@ async function removeRoom(req, res) {
   }
 }
 
+// The file type is taken from the first bytes of the file, never from the
+// Content-Type header, so a script renamed to .jpg is still rejected.
+function detectImageType(data) {
+  if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return 'image/png';
+  }
+  if (data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP') {
+    return 'image/webp';
+  }
+  return null;
+}
+
+async function uploadImage(req, res) {
+  const data = req.body;
+  if (!Buffer.isBuffer(data) || data.length === 0) {
+    throw httpError(415, 'Upload a JPEG, PNG or WebP picture.');
+  }
+  const mimeType = detectImageType(data);
+  if (!mimeType) {
+    throw httpError(415, 'Upload a JPEG, PNG or WebP picture.');
+  }
+  const saved = await rooms.saveImage(req.valid.params.id, mimeType, data);
+  if (!saved) {
+    throw httpError(404, 'Room not found.');
+  }
+  await audit.write(null, { userId: req.user.id, action: 'update', entity: 'room_image', entityId: req.valid.params.id });
+  res.status(200).json(await rooms.findRoom(req.valid.params.id));
+}
+
+async function getImage(req, res) {
+  const image = await rooms.findImage(req.valid.params.id);
+  if (!image) {
+    throw httpError(404, 'This room has no uploaded picture.');
+  }
+  // The URL carries ?v=<upload time>, so a new upload gets a new URL and the
+  // old one can be cached for a long time by the browser and Vercel's CDN.
+  res.set('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+  res.type(image.mimeType).send(image.data);
+}
+
+async function removeImage(req, res) {
+  const removed = await rooms.deleteImage(req.valid.params.id);
+  if (!removed) {
+    throw httpError(404, 'This room has no uploaded picture.');
+  }
+  await audit.write(null, { userId: req.user.id, action: 'delete', entity: 'room_image', entityId: req.valid.params.id });
+  res.status(200).json(await rooms.findRoom(req.valid.params.id));
+}
+
 module.exports = {
+  uploadImage,
+  getImage,
+  removeImage,
   listTypes,
   createType,
   updateType,

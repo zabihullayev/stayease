@@ -11,7 +11,7 @@ UI.requireUser('/admin-rooms.html', 'admin').then((user) => {
 });
 
 async function load() {
-  rows.replaceChildren(UI.loaderRow(6, 'Loading rooms'));
+  rows.replaceChildren(UI.loaderRow(7, 'Loading rooms'));
   try {
     const [types, rooms] = await Promise.all([
       API.request('/api/room-types'),
@@ -31,8 +31,67 @@ async function load() {
   }
 }
 
+const MAX_SOURCE_BYTES = 15 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+
+// Shrinks the chosen picture in the browser (longest side 1600px, JPEG) so
+// phone photos of several MB upload quickly and fit the 2 MB server limit.
+async function preparePhoto(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Choose a JPEG, PNG or WebP picture.');
+  }
+  if (file.size > MAX_SOURCE_BYTES) {
+    throw new Error('That picture is too large. Choose one under 15 MB.');
+  }
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch (err) {
+    throw new Error('That file could not be read as a picture.');
+  }
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  for (const quality of [0.85, 0.7, 0.55]) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (blob && blob.size <= MAX_UPLOAD_BYTES) return blob;
+  }
+  throw new Error('That picture is still too large after resizing.');
+}
+
+function uploadPhoto(roomId, blob) {
+  return API.request(`/api/rooms/${roomId}/image`, { method: 'PUT', body: blob, contentType: 'image/jpeg' });
+}
+
+// Shows the chosen file in an <img> before it is uploaded.
+function bindPreview(input, img) {
+  input.addEventListener('change', () => {
+    if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+    const file = input.files[0];
+    if (!file) {
+      img.hidden = true;
+      return;
+    }
+    img.dataset.url = URL.createObjectURL(file);
+    img.src = img.dataset.url;
+    img.hidden = false;
+  });
+}
+
+bindPreview(document.querySelector('#room-photo'), document.querySelector('#room-photo-preview'));
+
 function roomRow(room) {
   const row = document.createElement('tr');
+  const photoCell = UI.el('td', '');
+  const thumb = UI.el('img', 'room-thumb');
+  thumb.src = UI.photo(room.typeName, room.imageUrl, room.roomNumber);
+  thumb.alt = `Room ${room.roomNumber}`;
+  thumb.loading = 'lazy';
+  photoCell.append(thumb);
+  row.append(photoCell);
   [room.roomNumber, room.typeName, String(room.floor), room.status, UI.money(room.basePrice)].forEach((value) => {
     row.append(UI.el('td', '', value));
   });
@@ -91,8 +150,35 @@ function openEdit(room) {
     status.append(option);
   });
   status.value = room.status;
+  const photo = UI.el('input', 'form-control');
+  photo.id = 'edit-photo';
+  photo.type = 'file';
+  photo.accept = 'image/jpeg,image/png,image/webp';
+  const preview = UI.el('img', 'room-photo-preview mt-2');
+  preview.alt = `Picture of room ${room.roomNumber}`;
+  preview.src = UI.photo(room.typeName, room.imageUrl, room.roomNumber);
+  bindPreview(photo, preview);
+  photo.addEventListener('change', () => {
+    if (!photo.files[0]) {
+      preview.src = UI.photo(room.typeName, room.imageUrl, room.roomNumber);
+      preview.hidden = false;
+    }
+  });
+  const photoField = field(room.hasUpload ? 'Replace picture' : 'Picture', photo);
+  photoField.append(preview);
+  let removePhoto = null;
+  if (room.hasUpload) {
+    const check = UI.el('div', 'form-check mt-2');
+    removePhoto = UI.el('input', 'form-check-input');
+    removePhoto.type = 'checkbox';
+    removePhoto.id = 'edit-remove-photo';
+    const checkLabel = UI.el('label', 'form-check-label', 'Remove the uploaded picture');
+    checkLabel.htmlFor = removePhoto.id;
+    check.append(removePhoto, checkLabel);
+    photoField.append(check);
+  }
   const error = UI.el('div', '');
-  form.append(field('Room number', number), field('Type', type), field('Floor', floor), field('Status', status), error);
+  form.append(field('Room number', number), field('Type', type), field('Floor', floor), field('Status', status), photoField, error);
 
   const cancel = UI.el('button', 'btn btn-outline-secondary', 'Cancel');
   cancel.type = 'button';
@@ -118,7 +204,13 @@ function openEdit(room) {
     UI.setBusy(finish, true, 'Saving…');
     cancel.disabled = true;
     try {
+      const blob = photo.files[0] ? await preparePhoto(photo.files[0]) : null;
       await API.request(`/api/rooms/${room.id}`, { method: 'PUT', body: JSON.stringify(body) });
+      if (blob) {
+        await uploadPhoto(room.id, blob);
+      } else if (removePhoto && removePhoto.checked) {
+        await API.request(`/api/rooms/${room.id}/image`, { method: 'DELETE' });
+      }
       box.close();
       UI.toast(`Room ${body.roomNumber} saved.`);
       load();
@@ -133,6 +225,7 @@ function openEdit(room) {
 
 document.querySelector('#room-clear').addEventListener('click', () => {
   document.querySelector('#room-form').reset();
+  document.querySelector('#room-photo-preview').hidden = true;
 });
 
 document.querySelector('#type-form').addEventListener('submit', async (event) => {
@@ -174,11 +267,22 @@ document.querySelector('#room-form').addEventListener('submit', async (event) =>
     UI.showAlert(alertBox, 'Enter a room number, type, and floor.');
     return;
   }
+  const photoInput = document.querySelector('#room-photo');
   UI.setBusy(button, true, 'Saving…');
   try {
-    await API.request('/api/rooms', { method: 'POST', body: JSON.stringify(body) });
+    const blob = photoInput.files[0] ? await preparePhoto(photoInput.files[0]) : null;
+    const room = await API.request('/api/rooms', { method: 'POST', body: JSON.stringify(body) });
+    let message = 'Room added.';
+    if (blob) {
+      try {
+        await uploadPhoto(room.id, blob);
+      } catch (err) {
+        message = `Room added, but the picture was not saved: ${err.message} Use Edit to try again.`;
+      }
+    }
     event.target.reset();
-    UI.showAlert(alertBox, 'Room added.', 'success');
+    document.querySelector('#room-photo-preview').hidden = true;
+    UI.showAlert(alertBox, message, message === 'Room added.' ? 'success' : 'warning');
     load();
   } catch (err) {
     UI.showAlert(alertBox, err.message);

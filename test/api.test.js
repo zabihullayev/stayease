@@ -197,3 +197,38 @@ test('an admin cannot cancel a paid reservation but can cancel an unpaid one', a
     await pool.query(`UPDATE bookings SET status = 'cancelled' WHERE id = $1`, [paid.data.id]);
   }
 });
+
+test('only an admin can upload a room picture, and only real image files are accepted', async () => {
+  const rooms = await api('/api/rooms');
+  const room = rooms.data[0];
+  // Smallest valid PNG: a 1x1 transparent pixel.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  const upload = (token, body, type) => fetch(`${base}/api/rooms/${room.id}/image`, {
+    method: 'PUT',
+    headers: { 'Content-Type': type, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body,
+  });
+  try {
+    assert.equal((await upload(null, png, 'image/png')).status, 401);
+    assert.equal((await upload(tokens.guest1, png, 'image/png')).status, 403);
+    // A text file sent with an image content type is rejected by its first bytes.
+    assert.equal((await upload(tokens.admin, Buffer.from('<script>alert(1)</script>'), 'image/jpeg')).status, 415);
+    assert.equal((await upload(tokens.admin, Buffer.alloc(2 * 1024 * 1024 + 1, 0xff), 'image/jpeg')).status, 413);
+
+    const saved = await upload(tokens.admin, png, 'image/png');
+    assert.equal(saved.status, 200);
+    const updated = await saved.json();
+    assert.equal(updated.hasUpload, true);
+    assert.match(updated.imageUrl, new RegExp(`^/api/rooms/${room.id}/image\\?v=\\d+$`));
+
+    const image = await fetch(`${base}${updated.imageUrl}`);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+  } finally {
+    const removed = await api(`/api/rooms/${room.id}/image`, { method: 'DELETE', token: tokens.admin });
+    assert.equal(removed.status, 200);
+    assert.equal(removed.data.hasUpload, false);
+  }
+  assert.equal((await fetch(`${base}/api/rooms/${room.id}/image`)).status, 404);
+});

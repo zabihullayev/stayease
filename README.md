@@ -28,6 +28,8 @@ npm start
 
 `npm run db:init` creates the `stayease` database if it does not exist, then drops and recreates every application table and loads seed data. Stop the server before running it again. It refuses to run when `NODE_ENV=production` unless `ALLOW_DB_RESET=true`.
 
+To update a database that already has data, run `npm run db:migrate` instead. It applies the files in `db/migrations` and never drops anything. To run it against the Vercel database, use `ENV_FILE=.env.local npm run db:migrate`.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -86,6 +88,8 @@ The suite logs in as the seed accounts and checks the live API. It also connects
 | GET | `/api/rooms?checkIn&checkOut&guests&type&amenity` | anyone |
 | GET | `/api/rooms/:id` and `/api/rooms/:id/reviews` | anyone |
 | POST, PUT, DELETE | `/api/rooms` and `/api/rooms/:id` | admin |
+| GET | `/api/rooms/:id/image` (the uploaded picture) | anyone |
+| PUT, DELETE | `/api/rooms/:id/image` (raw JPEG, PNG or WebP body, 2 MB max) | admin |
 | POST | `/api/bookings` | guest or admin, price computed on the server |
 | GET | `/api/bookings/my` | the signed-in guest |
 | GET | `/api/bookings` | admin |
@@ -107,6 +111,7 @@ Guests can change the dates of an unpaid stay until 48 hours before check-in, an
 - Sign-in allows 5 failed attempts per 15 minutes per IP. Successful sign-ins do not count. Registration allows 10 attempts per 15 minutes.
 - Each login token carries a fingerprint of the password hash, so changing or resetting a password signs out every other device.
 - An admin can move a booking only from pending to cancelled, or from confirmed to cancelled or completed (completed only after check-in). Cancelled and completed bookings are final.
+- Room pictures are checked by their first bytes (JPEG, PNG or WebP only), limited to 2 MB, and stored in Postgres because Vercel does not keep uploaded files. The browser shrinks photos before upload.
 - Staff cannot cancel a reservation the guest has paid for (400). Only the guest can cancel a paid stay, and the refund goes through Stripe.
 - Cancelling a paid stay refunds Stripe inside the same database transaction. If the refund fails, the cancellation is rolled back.
 

@@ -47,6 +47,13 @@ const roomIdSchema = z.object({
   params: idParams,
 });
 
+// The body of a picture upload is raw bytes, checked in the controller.
+const roomImageSchema = z.object({
+  body: z.any(),
+  query: looseObject,
+  params: idParams,
+});
+
 const roomBody = z.object({
   roomNumber: z.string().trim().min(1, 'Enter a room number.').max(10, 'Enter a room number.'),
   roomTypeId: z.coerce.number().int().positive('Choose a room type.'),
@@ -203,6 +210,7 @@ const confirmPaymentSchema = z.object({
 module.exports = {
   searchRoomsSchema,
   roomIdSchema,
+  roomImageSchema,
   createRoomSchema,
   updateRoomSchema,
   createRoomTypeSchema,

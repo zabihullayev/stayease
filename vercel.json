@@ -11,7 +11,7 @@
           "headers": [
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com;form-action 'self' https://checkout.stripe.com;frame-ancestors 'self';img-src 'self' data: https:;object-src 'none';script-src 'self' https://cdn.jsdelivr.net;script-src-attr 'none';style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'"
+              "value": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com;form-action 'self' https://checkout.stripe.com;frame-ancestors 'self';img-src 'self' data: blob: https:;object-src 'none';script-src 'self' https://cdn.jsdelivr.net;script-src-attr 'none';style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'"
             },
             {
               "key": "Cross-Origin-Opener-Policy",

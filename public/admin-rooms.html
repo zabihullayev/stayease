@@ -45,6 +45,11 @@
             <select class="form-select" id="room-status"><option value="available">available</option><option value="maintenance">maintenance</option></select>
           </div>
         </div>
+        <div class="mt-2">
+          <label class="form-label" for="room-photo">Picture <span class="text-secondary small">(optional · JPEG, PNG or WebP)</span></label>
+          <input class="form-control" id="room-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <img class="room-photo-preview mt-2" id="room-photo-preview" alt="Preview of the chosen picture" hidden>
+        </div>
         <button class="btn btn-pine mt-3" id="room-button" type="submit">Add room</button>
         <button class="btn btn-link" id="room-clear" type="button">Clear</button>
       </form>
@@ -52,7 +57,7 @@
     <h2 class="h4 mt-4">All rooms</h2>
     <div class="table-responsive">
       <table class="table">
-        <thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Status</th><th>Price</th><th></th></tr></thead>
+        <thead><tr><th>Picture</th><th>Room</th><th>Type</th><th>Floor</th><th>Status</th><th>Price</th><th></th></tr></thead>
         <tbody id="room-rows"></tbody>
       </table>
     </div>

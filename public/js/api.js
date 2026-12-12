@@ -39,7 +39,7 @@ const API = {
     try {
       const headers = { ...(options.headers || {}) };
       if (options.body != null) {
-        headers['Content-Type'] = 'application/json';
+        headers['Content-Type'] = options.contentType || 'application/json';
       }
       const token = this.token();
       if (token) {
@@ -48,7 +48,8 @@ const API = {
 
       let response;
       try {
-        response = await fetch(path, { ...options, headers });
+        const { contentType, allow401, ...fetchOptions } = options;
+        response = await fetch(path, { ...fetchOptions, headers });
       } catch (err) {
         const network = new Error('The server could not be reached.');
         network.status = 0;

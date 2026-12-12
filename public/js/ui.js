@@ -453,7 +453,7 @@ const UI = {
   },
 
   photo(typeName, imageUrl, roomNumber) {
-    if (imageUrl && /^https?:\/\//i.test(imageUrl)) return imageUrl;
+    if (imageUrl && (/^https?:\/\//i.test(imageUrl) || /^\/api\/rooms\/\d+\/image\?v=\d+$/.test(imageUrl))) return imageUrl;
     const list = this.photos(typeName);
     const number = Number(String(roomNumber || '').replace(/\D/g, '')) || 0;
     return list[number % list.length];
