@@ -531,6 +531,7 @@ const UI = {
       ['/history.html', 'History'],
       ['/profile.html', 'Profile'],
     ];
+    if (user && user.role === 'admin') tabs.push(['/admin.html', 'Admin']);
     const tabbar = this.el('nav', 'tabbar');
     tabs.forEach(([href, label]) => {
       const link = this.el('a', active === href ? 'active' : '', label);
