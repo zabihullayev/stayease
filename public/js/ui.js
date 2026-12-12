@@ -370,6 +370,56 @@ const UI = {
     host.after(box);
   },
 
+  // A centred card over the page. `content` is a node (or nothing);
+  // `buttons` are already-built button elements shown at the bottom.
+  dialog(title, content, buttons) {
+    const old = document.querySelector('dialog.app-dialog');
+    if (old) old.remove();
+    const box = this.el('dialog', 'app-dialog');
+    const heading = this.el('h2', 'h5 mb-3', title);
+    heading.id = 'app-dialog-title';
+    box.setAttribute('aria-labelledby', heading.id);
+    box.append(heading);
+    if (content) box.append(content);
+    const foot = this.el('div', 'app-dialog-foot');
+    foot.append(...buttons);
+    box.append(foot);
+    box.addEventListener('close', () => box.remove());
+    box.addEventListener('click', (event) => {
+      if (event.target === box) box.close();
+    });
+    document.body.append(box);
+    box.showModal();
+    return box;
+  },
+
+  // Yes / Cancel card. `onConfirm` may throw; the card then stays open.
+  confirm(title, message, yesLabel, onConfirm) {
+    const yes = this.el('button', 'btn btn-danger', yesLabel);
+    const no = this.el('button', 'btn btn-outline-secondary', 'Cancel');
+    yes.type = 'button';
+    no.type = 'button';
+    const error = this.el('div', '');
+    const body = this.el('div', '');
+    body.append(this.el('p', 'mb-2', message), error);
+    const box = this.dialog(title, body, [no, yes]);
+    no.addEventListener('click', () => box.close());
+    yes.addEventListener('click', async () => {
+      this.setBusy(yes, true, 'Working…');
+      no.disabled = true;
+      try {
+        await onConfirm();
+        box.close();
+      } catch (err) {
+        this.showAlert(error, err.message);
+        this.setBusy(yes, false, yesLabel);
+        no.disabled = false;
+      }
+    });
+    no.focus();
+    return box;
+  },
+
   status(value) {
     const node = this.el('span', `status status-${value}`, value);
     return node;

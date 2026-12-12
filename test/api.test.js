@@ -156,3 +156,44 @@ test('the audit log is admin only and hides password hashes', async () => {
   assert.equal(auditText.includes('$2a$'), false);
   assert.equal(auditText.includes('$2b$'), false);
 });
+
+test('an admin cannot cancel a paid reservation but can cancel an unpaid one', async () => {
+  const checkIn = iso(560);
+  const checkOut = iso(562);
+  const rooms = await api(`/api/rooms?checkIn=${checkIn}&checkOut=${checkOut}&guests=1`);
+  assert.equal(rooms.status, 200);
+  const book = (room) => api('/api/bookings', {
+    method: 'POST',
+    token: tokens.guest2,
+    body: { roomId: room.id, checkIn, checkOut, guests: 1 },
+  });
+  const [paid, unpaid] = await Promise.all([book(rooms.data[0]), book(rooms.data[1])]);
+  assert.equal(paid.status, 201, JSON.stringify(paid.data));
+  assert.equal(unpaid.status, 201, JSON.stringify(unpaid.data));
+  // Paying through Stripe needs a browser, so the test records the payment directly.
+  await pool.query(
+    `INSERT INTO payments (booking_id, amount, method, status, paid_at, stripe_payment_intent)
+     VALUES ($1, $2, 'card', 'paid', NOW(), $3)`,
+    [paid.data.id, paid.data.totalPrice, `pi_test_${paid.data.id}`]
+  );
+  await pool.query(`UPDATE bookings SET status = 'confirmed' WHERE id = $1`, [paid.data.id]);
+  try {
+    const removed = await api(`/api/bookings/${paid.data.id}`, { method: 'DELETE', token: tokens.admin });
+    assert.equal(removed.status, 400);
+    const changed = await api(`/api/bookings/${paid.data.id}`, {
+      method: 'PUT',
+      token: tokens.admin,
+      body: { status: 'cancelled' },
+    });
+    assert.equal(changed.status, 400);
+    const still = await pool.query('SELECT status FROM bookings WHERE id = $1', [paid.data.id]);
+    assert.equal(still.rows[0].status, 'confirmed');
+
+    const cancelled = await api(`/api/bookings/${unpaid.data.id}`, { method: 'DELETE', token: tokens.admin });
+    assert.equal(cancelled.status, 200);
+    assert.equal(cancelled.data.status, 'cancelled');
+  } finally {
+    await pool.query('DELETE FROM payments WHERE booking_id = $1', [paid.data.id]);
+    await pool.query(`UPDATE bookings SET status = 'cancelled' WHERE id = $1`, [paid.data.id]);
+  }
+});

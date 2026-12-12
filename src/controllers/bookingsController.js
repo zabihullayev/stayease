@@ -23,6 +23,15 @@ function assertOwnerOrAdmin(booking, user) {
 
 // Which status an admin may move a booking to, from each status.
 // Cancelled and completed stays are final.
+// Staff cannot cancel a stay the guest has already paid for. Only the guest
+// can, within the cancellation window, so a refund is always the guest's choice.
+function assertStaffMayCancel(booking, user) {
+  const paid = booking.payment && booking.payment.status === 'paid';
+  if (user.role === 'admin' && booking.userId !== user.id && paid) {
+    throw httpError(400, 'Paid reservations cannot be cancelled by staff.');
+  }
+}
+
 const STATUS_CHANGES = {
   pending: ['cancelled'],
   confirmed: ['cancelled', 'completed'],
@@ -148,6 +157,9 @@ async function update(req, res) {
   if (status) {
     checkStatusChange(existing, status);
   }
+  if (status === 'cancelled') {
+    assertStaffMayCancel(existing, req.user);
+  }
   if (['cancelled', 'completed'].includes(existing.status) && (checkIn || checkOut || guests)) {
     throw httpError(400, 'This booking can no longer be changed.');
   }
@@ -204,6 +216,7 @@ async function cancel(req, res) {
   if (!['pending', 'confirmed'].includes(existing.status)) {
     throw httpError(400, 'This booking can no longer be changed.');
   }
+  assertStaffMayCancel(existing, req.user);
   const unpaid = existing.status === 'pending' && !existing.payment;
   if (req.user.role !== 'admin' && !unpaid && within48Hours(existing.checkIn)) {
     throw httpError(400, 'Cancellations are closed within 48 hours of check-in.');
