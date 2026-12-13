@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
 // A short fingerprint of the stored password hash goes into every token.
-// Changing or resetting the password changes the hash, so every token
+// Changing the password changes the hash, so every token
 // issued before that no longer matches and is rejected.
 function passwordFingerprint(passwordHash) {
   return crypto.createHash('sha256').update(String(passwordHash)).digest('hex').slice(0, 16);

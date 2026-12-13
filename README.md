@@ -107,7 +107,7 @@ Guests can change the dates of an unpaid stay until 48 hours before check-in, an
 ## Security notes
 
 - Sign-in allows 5 failed attempts per 15 minutes per IP. Successful sign-ins do not count. Registration allows 10 attempts per 15 minutes.
-- Each login token carries a fingerprint of the password hash, so changing or resetting a password signs out every other device.
+- Each login token carries a fingerprint of the password hash, so changing a password signs out every other device.
 - An admin can move a booking only from pending to cancelled, or from confirmed to cancelled or completed (completed only after check-in). Cancelled and completed bookings are final.
 - Room pictures are checked by their first bytes (JPEG, PNG or WebP only), limited to 2 MB, and stored in Postgres because Vercel does not keep uploaded files. The browser shrinks photos before upload.
 - Staff cannot cancel a reservation the guest has paid for (400). Only the guest can cancel a paid stay, and the refund goes through Stripe.
