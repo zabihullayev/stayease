@@ -94,7 +94,6 @@ async function removeAccount(id) {
     );
     await client.query('DELETE FROM bookings WHERE user_id = $1', [id]);
     await client.query('DELETE FROM audit_log WHERE user_id = $1', [id]);
-    await client.query('DELETE FROM password_resets WHERE user_id = $1', [id]);
     const result = await client.query(
       `DELETE FROM users WHERE id = $1 AND role = 'guest' RETURNING id`,
       [id]

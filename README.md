@@ -35,7 +35,7 @@ To update a database that already has data, run `npm run db:migrate` instead. It
 | Variable | Purpose |
 | --- | --- |
 | `PORT` | HTTP port. Defaults to 8080. |
-| `NODE_ENV` | `production` turns on verified SSL for the database connection. Only `development` shows password reset links on the page; any other value, or none, hides them. Set `production` on the host. |
+| `NODE_ENV` | `production` turns on verified SSL for the database connection. Set `production` on the host. |
 | `DATABASE_URL` | Postgres connection string. The path must be the application database name, for example `stayease`. |
 | `JWT_SECRET` | Secret used to sign login tokens. |
 | `CORS_ORIGIN` | Browser origin allowed to call the API. Locally this is `http://localhost:8080`. |
@@ -81,8 +81,6 @@ The suite logs in as the seed accounts and checks the live API. It also connects
 | GET | `/api/config` | anyone. `live`: Socket.IO updates are running. `payments`: a Stripe test key is set (the key itself is never sent) |
 | POST | `/api/auth/register` | anyone, always creates a guest |
 | POST | `/api/auth/login` | anyone |
-| POST | `/api/auth/forgot` | anyone. With `NODE_ENV=development` it returns a one-time reset link, because this copy does not send email. |
-| POST | `/api/auth/reset` | anyone with a valid reset token |
 | GET | `/api/room-types` | anyone |
 | POST, PUT, DELETE | `/api/room-types` and `/api/room-types/:id` | admin |
 | GET | `/api/rooms?checkIn&checkOut&guests&type&amenity` | anyone |

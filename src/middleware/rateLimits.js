@@ -18,5 +18,4 @@ module.exports = {
   // Only failed sign-ins count, so normal use and repeated test runs are not locked out.
   loginLimiter: limited(5, { skipSuccessfulRequests: true }),
   registerLimiter: limited(10),
-  forgotLimiter: limited(5),
 };

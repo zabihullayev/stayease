@@ -21,14 +21,6 @@ CREATE TABLE users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE password_resets (
-  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  token_hash TEXT NOT NULL UNIQUE,
-  expires_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 CREATE TABLE room_types (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
@@ -123,7 +115,6 @@ CREATE TABLE audit_log (
 
 CREATE INDEX rooms_room_type_id_idx ON rooms (room_type_id);
 CREATE INDEX bookings_user_id_idx ON bookings (user_id);
-CREATE INDEX password_resets_user_id_idx ON password_resets (user_id);
 CREATE INDEX bookings_room_id_idx ON bookings (room_id);
 CREATE INDEX audit_log_user_id_idx ON audit_log (user_id);
 CREATE INDEX reviews_room_id_idx ON reviews (room_id);

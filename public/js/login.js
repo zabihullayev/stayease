@@ -1,10 +1,6 @@
 UI.mountHeader('/login.html');
 
 const params = new URLSearchParams(window.location.search);
-const alertBox = document.querySelector('#page-alert');
-if (params.get('reset') === '1') {
-  UI.showAlert(alertBox, 'Password updated. Sign in with the new password.', 'success');
-}
 const nextLink = document.querySelector('a[href="/register.html"]');
 if (params.get('next')) nextLink.href = `/register.html?next=${encodeURIComponent(params.get('next'))}`;
 

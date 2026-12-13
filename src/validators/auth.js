@@ -20,21 +20,4 @@ const loginSchema = z.object({
   params: looseObject,
 });
 
-const forgotSchema = z.object({
-  body: z.object({
-    email: emailSchema,
-  }),
-  query: looseObject,
-  params: looseObject,
-});
-
-const resetSchema = z.object({
-  body: z.object({
-    token: z.string().trim().regex(/^[a-f0-9]{64}$/, 'This reset link is invalid or has expired.'),
-    password: passwordSchema,
-  }),
-  query: looseObject,
-  params: looseObject,
-});
-
-module.exports = { registerSchema, loginSchema, forgotSchema, resetSchema };
+module.exports = { registerSchema, loginSchema };

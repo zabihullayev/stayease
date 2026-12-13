@@ -600,7 +600,7 @@ const UI = {
 
   placeBackLink() {
     const path = window.location.pathname;
-    if (['/', '/index.html', '/login.html', '/register.html', '/forgot.html', '/reset.html'].includes(path)) return;
+    if (['/', '/index.html', '/login.html', '/register.html'].includes(path)) return;
     const main = document.querySelector('main');
     if (!main || main.querySelector('.back-link')) return;
     const link = this.backLink(path === '/book.html' ? this.roomBackHref() : '');

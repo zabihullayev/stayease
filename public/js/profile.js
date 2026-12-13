@@ -2,15 +2,12 @@ const alertBox = document.querySelector('#page-alert');
 const account = document.querySelector('#account');
 const stats = document.querySelector('#stats');
 const activity = document.querySelector('#activity');
-const linkBox = document.querySelector('#reset-link');
 let accountEmail = '';
 
 const accountCopy = {
   register: 'Account created',
   login: 'Signed in',
   update: 'Profile saved',
-  forgot_password: 'Asked to reset the password',
-  reset_password: 'Password reset',
   change_password: 'Password changed',
 };
 
@@ -96,29 +93,6 @@ document.querySelector('#password-form').addEventListener('submit', async (event
     UI.showAlert(alertBox, err.message);
   }
   UI.setBusy(button, false, 'Change password');
-});
-
-document.querySelector('#forgot-button').addEventListener('click', async () => {
-  const button = document.querySelector('#forgot-button');
-  if (!accountEmail) return;
-  UI.setBusy(button, true, 'Sending…');
-  linkBox.replaceChildren();
-  try {
-    const result = await API.request('/api/auth/forgot', {
-      method: 'POST',
-      body: JSON.stringify({ email: accountEmail }),
-    });
-    UI.showAlert(alertBox, result.message, 'success');
-    if (result.resetUrl && result.resetUrl.startsWith('/reset.html?token=')) {
-      const note = UI.el('p', 'mb-2', 'This copy does not send email, so the reset link is shown here.');
-      const link = UI.el('a', '', 'Reset your password');
-      link.href = result.resetUrl;
-      linkBox.append(note, link);
-    }
-  } catch (err) {
-    UI.showAlert(alertBox, err.message);
-  }
-  UI.setBusy(button, false, 'Send reset link');
 });
 
 document.querySelector('#delete-form').addEventListener('submit', (event) => {
